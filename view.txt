@@ -1,0 +1,51 @@
+/// A counter with buttons, drawn by Blood and run in the browser as WebAssembly.
+namespace preview
+
+@derive(Copy, Eq)
+pub enum Msg { Add(i64), Reset, Double }
+
+pub struct Model {
+    count: i64 = 0
+    clicks: u64 = 0
+}
+
+/// Draws the counter, its buttons and a click total from `s`.
+pub fn draw(s: Model, mut v: ui.View<Msg>) {
+    let t = ui.Theme.dark()
+    let root = v.style(ui.Style { bg: .Some(t.bg), pad: ui.Insets.all(24.0) })
+    let title = v.style(ui.Style { font: ui.Font.sized(18.0, ui.FACE_SEMIBOLD) })
+    let big = v.style(ui.Style { font: ui.Font.sized(44.0, ui.FACE_SEMIBOLD) })
+    let muted = v.style(ui.Style { color: .Some(t.muted) })
+    let plain = ui.kit.ButtonStyle { size: .Lg, radius: 10.0, fill: true }
+    let primary = ui.kit.ButtonStyle { kind: .Primary, ..plain }
+    let danger = ui.kit.ButtonStyle { kind: .Danger, disabled: s.count == 0 && s.clicks == 0, ..plain }
+    v.col("root", ui.Box { h: .Fill, gap: 18.0, style: root }) { mut v =>
+        v.row("head", ui.Box { align: .Center }) { mut v =>
+            v.text("title", "Blood teller", title)
+            v.space()
+            v.text("clicks", "${s.clicks} klikken", muted)
+        }
+        v.row("value", ui.Box { justify: .Center }) { mut v =>
+            v.text("count", "${s.count}", big)
+        }
+        v.row("steps", ui.Box { gap: 10.0 }) { mut v =>
+            ui.kit.button(mut v, "minus", "- 1", plain, .Dark, .Add(-1))
+            ui.kit.button(mut v, "plus", "+ 1", primary, .Dark, .Add(1))
+            ui.kit.button(mut v, "plus10", "+ 10", plain, .Dark, .Add(10))
+        }
+        v.row("more", ui.Box { gap: 10.0 }) { mut v =>
+            ui.kit.button(mut v, "double", "Verdubbel", plain, .Dark, .Double)
+            ui.kit.button(mut v, "reset", "Reset", danger, .Dark, .Reset)
+        }
+    }
+}
+
+/// Applies `msg` to `s` and returns the command sink.
+pub fn on(mut s: Model, move msg: Msg, move cmds: ui.Cmds<Msg>) -> ui.Cmds<Msg> {
+    match msg {
+        .Add(n) => { s.count = s.count.checked_add(n) ?? s.count; s.clicks += 1 }
+        .Double => { s.count = s.count.checked_mul(2) ?? s.count; s.clicks += 1 }
+        .Reset => { s.count = 0; s.clicks = 0 }
+    }
+    move cmds
+}
